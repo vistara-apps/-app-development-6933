@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "build"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/static/(.*)",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
+  ],
+  "env": {
+    "REACT_APP_SUPABASE_URL": "@supabase-url",
+    "REACT_APP_SUPABASE_ANON_KEY": "@supabase-anon-key",
+    "REACT_APP_X_CLIENT_ID": "@x-client-id",
+    "REACT_APP_X_REDIRECT_URI": "@x-redirect-uri",
+    "REACT_APP_OPENAI_API_KEY": "@openai-api-key",
+    "REACT_APP_STRIPE_PUBLISHABLE_KEY": "@stripe-publishable-key",
+    "REACT_APP_TURNKEY_API_KEY": "@turnkey-api-key",
+    "REACT_APP_TURNKEY_ORGANIZATION_ID": "@turnkey-org-id",
+    "REACT_APP_PINATA_API_KEY": "@pinata-api-key"
+  },
+  "functions": {
+    "src/api/**/*.js": {
+      "runtime": "nodejs18.x"
+    }
+  }
+}

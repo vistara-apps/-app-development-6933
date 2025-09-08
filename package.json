@@ -1,12 +1,27 @@
 {
   "name": "xstore-weaver",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "description": "Weave your X influence into shoppable storefronts instantly",
+  "keywords": ["react", "ecommerce", "twitter", "ai", "storefront", "web3"],
+  "author": "XStore Weaver Team",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "start": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint src --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint src --ext js,jsx --fix",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage",
+    "format": "prettier --write src/**/*.{js,jsx,css,md}",
+    "format:check": "prettier --check src/**/*.{js,jsx,css,md}",
+    "analyze": "npm run build && npx vite-bundle-analyzer dist/stats.html",
+    "clean": "rm -rf dist node_modules/.vite",
+    "postinstall": "npm run build"
   },
   "dependencies": {
     "@dynamic-labs/ethereum": "^2.0.0",

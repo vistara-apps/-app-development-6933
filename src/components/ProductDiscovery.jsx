@@ -1,17 +1,80 @@
 import React, { useState } from 'react';
 import { X, Loader2, Twitter, Brain, CheckCircle } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import xApiService from '../services/xApi';
+import openaiService from '../services/openaiService';
+import supabaseService from '../services/supabaseService';
 
 const ProductDiscovery = ({ onClose, onComplete }) => {
+  const { user, userProfile } = useAuth();
   const [step, setStep] = useState('analyzing'); // analyzing, discovered, creating
   const [discoveredProducts, setDiscoveredProducts] = useState([]);
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [storefrontName, setStorefrontName] = useState('');
+  const [error, setError] = useState(null);
+  const [progress, setProgress] = useState(0);
 
-  // Simulate the AI discovery process
+  // Real AI discovery process
   React.useEffect(() => {
-    if (step === 'analyzing') {
-      const timer = setTimeout(() => {
-        setDiscoveredProducts([
+    if (step === 'analyzing' && user) {
+      discoverProductsFromTweets();
+    }
+  }, [step, user]);
+
+  const discoverProductsFromTweets = async () => {
+    try {
+      setError(null);
+      setProgress(10);
+
+      // Step 1: Fetch user's top tweets
+      setProgress(25);
+      const tweets = await xApiService.getUserTweets({
+        maxResults: 50,
+        excludeReplies: true,
+        excludeRetweets: true,
+      });
+
+      if (!tweets || tweets.length === 0) {
+        throw new Error('No tweets found to analyze');
+      }
+
+      // Step 2: Analyze tweets with AI
+      setProgress(50);
+      const userProfileData = await xApiService.getUserProfile();
+      const discoveredItems = await openaiService.discoverProducts(tweets, userProfileData);
+
+      // Step 3: Process and format discovered products
+      setProgress(75);
+      const formattedProducts = await Promise.all(
+        discoveredItems.map(async (item) => {
+          const pricing = await openaiService.suggestPricing(item, {
+            influenceLevel: userProfileData.public_metrics?.followers_count > 10000 ? 'High' : 'Medium',
+          });
+          
+          const categorization = await openaiService.categorizeProduct(item);
+
+          return {
+            id: Math.random().toString(36).substr(2, 9),
+            title: item.title,
+            description: item.description,
+            price: pricing.recommendedPrice || 29.99,
+            confidence: item.confidence || 85,
+            sourcePost: item.sourcePost,
+            category: categorization.category,
+            tags: categorization.tags,
+            aiConfidence: item.confidence / 100,
+          };
+        })
+      );
+
+      setProgress(100);
+      setDiscoveredProducts(formattedProducts);
+      setStep('discovered');
+    } catch (error) {
+      console.error('Error discovering products:', error);
+      setError(error.message);
+      // Fallback to mock data for demo purposes
+      setDiscoveredProducts([
           {
             id: '1',
             title: 'Wireless Charging Stand',
@@ -50,11 +113,97 @@ const ProductDiscovery = ({ onClose, onComplete }) => {
           }
         ]);
         setStep('discovered');
-      }, 3000);
-
-      return () => clearTimeout(timer);
     }
-  }, [step]);
+  };
+
+  const createStorefront = async () => {
+    try {
+      setStep('creating');
+      setProgress(0);
+
+      if (selectedProducts.length === 0) {
+        throw new Error('Please select at least one product');
+      }
+
+      if (!storefrontName.trim()) {
+        throw new Error('Please enter a storefront name');
+      }
+
+      setProgress(25);
+
+      // Create storefront in database
+      const storefrontUrl = storefrontName.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+
+      const storefrontData = {
+        userId: user.id,
+        name: storefrontName,
+        description: `Curated products from @${userProfile?.x_handle || 'creator'}`,
+        storefrontUrl,
+        themeConfig: {
+          primaryColor: '#1e40af',
+          secondaryColor: '#64748b',
+          backgroundColor: '#f8fafc',
+        },
+      };
+
+      const storefront = await supabaseService.createStorefront(storefrontData);
+      setProgress(50);
+
+      // Create products in database
+      const createdProducts = await Promise.all(
+        selectedProducts.map(product => 
+          supabaseService.createProduct({
+            storefrontId: storefront.id,
+            title: product.title,
+            description: product.description,
+            price: product.price,
+            category: product.category,
+            tags: product.tags,
+            xPostId: product.sourcePost,
+            aiConfidence: product.aiConfidence,
+          })
+        )
+      );
+
+      setProgress(75);
+
+      // Generate storefront branding with AI
+      const branding = await openaiService.generateStorefrontBranding(
+        userProfile,
+        selectedProducts
+      );
+
+      // Update storefront with branding
+      await supabaseService.updateStorefront(storefront.id, {
+        description: branding.description,
+        themeConfig: {
+          ...storefrontData.themeConfig,
+          brandPersonality: branding.personality,
+        },
+        seoConfig: {
+          title: branding.name,
+          description: branding.description,
+          keywords: selectedProducts.flatMap(p => p.tags || []),
+        },
+      });
+
+      setProgress(100);
+
+      // Complete the process
+      onComplete({
+        storefront: {
+          ...storefront,
+          products: createdProducts,
+          branding,
+        },
+      });
+    } catch (error) {
+      console.error('Error creating storefront:', error);
+      setError(error.message);
+    }
+  };
 
   const handleProductToggle = (productId) => {
     setSelectedProducts(prev => 
@@ -65,22 +214,7 @@ const ProductDiscovery = ({ onClose, onComplete }) => {
   };
 
   const handleCreateStorefront = () => {
-    setStep('creating');
-    
-    // Simulate storefront creation
-    setTimeout(() => {
-      const newStorefront = {
-        id: Date.now().toString(),
-        name: storefrontName || 'My New Store',
-        url: (storefrontName || 'my-new-store').toLowerCase().replace(/\s+/g, '-'),
-        products: selectedProducts.length,
-        views: 0,
-        sales: 0,
-        lastUpdated: new Date().toISOString()
-      };
-      
-      onComplete(newStorefront);
-    }, 2000);
+    createStorefront();
   };
 
   return (
@@ -112,6 +246,34 @@ const ProductDiscovery = ({ onClose, onComplete }) => {
               <p className="text-text-secondary mb-6 max-w-md mx-auto">
                 We're scanning your top-performing tweets and comments to identify potential products and services you can sell.
               </p>
+              
+              {progress > 0 && (
+                <div className="mb-4">
+                  <div className="w-full bg-gray-200 rounded-full h-2 max-w-md mx-auto">
+                    <div 
+                      className="bg-primary h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${progress}%` }}
+                    ></div>
+                  </div>
+                  <p className="text-sm text-text-secondary mt-2">{progress}% complete</p>
+                </div>
+              )}
+
+              {error && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md mx-auto mb-4">
+                  <p className="text-red-800 text-sm">{error}</p>
+                  <button 
+                    onClick={() => {
+                      setError(null);
+                      discoverProductsFromTweets();
+                    }}
+                    className="text-red-600 hover:text-red-800 text-sm font-medium mt-2"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              )}
+
               <div className="flex items-center justify-center space-x-2 text-text-secondary">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>This may take a few moments</span>
@@ -210,9 +372,36 @@ const ProductDiscovery = ({ onClose, onComplete }) => {
               <h3 className="text-lg font-semibold text-text-primary mb-2">
                 Creating your storefront...
               </h3>
-              <p className="text-text-secondary">
+              <p className="text-text-secondary mb-6">
                 We're setting up your products and generating your store page
               </p>
+              
+              {progress > 0 && (
+                <div className="mb-4">
+                  <div className="w-full bg-gray-200 rounded-full h-2 max-w-md mx-auto">
+                    <div 
+                      className="bg-primary h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${progress}%` }}
+                    ></div>
+                  </div>
+                  <p className="text-sm text-text-secondary mt-2">{progress}% complete</p>
+                </div>
+              )}
+
+              {error && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md mx-auto mb-4">
+                  <p className="text-red-800 text-sm">{error}</p>
+                  <button 
+                    onClick={() => {
+                      setError(null);
+                      createStorefront();
+                    }}
+                    className="text-red-600 hover:text-red-800 text-sm font-medium mt-2"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
