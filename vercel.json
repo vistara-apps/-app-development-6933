@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/static/(.*)",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
+  ],
+  "env": {
+    "VITE_SUPABASE_URL": "@supabase-url",
+    "VITE_SUPABASE_ANON_KEY": "@supabase-anon-key",
+    "VITE_X_CLIENT_ID": "@x-client-id",
+    "VITE_X_REDIRECT_URI": "@x-redirect-uri",
+    "VITE_OPENAI_API_KEY": "@openai-api-key",
+    "VITE_STRIPE_PUBLISHABLE_KEY": "@stripe-publishable-key",
+    "VITE_TURNKEY_API_KEY": "@turnkey-api-key",
+    "VITE_TURNKEY_ORGANIZATION_ID": "@turnkey-org-id",
+    "VITE_PINATA_API_KEY": "@pinata-api-key"
+  },
+  "functions": {
+    "src/api/**/*.js": {
+      "runtime": "nodejs18.x"
+    }
+  }
+}

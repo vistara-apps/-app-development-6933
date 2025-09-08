@@ -1,12 +1,33 @@
 {
   "name": "xstore-weaver",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "description": "Weave your X influence into shoppable storefronts instantly",
+  "keywords": [
+    "react",
+    "ecommerce",
+    "twitter",
+    "ai",
+    "storefront",
+    "web3"
+  ],
+  "author": "XStore Weaver Team",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "start": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint src --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint src --ext js,jsx --fix",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage",
+    "format": "prettier --write src/**/*.{js,jsx,css,md}",
+    "format:check": "prettier --check src/**/*.{js,jsx,css,md}",
+    "analyze": "npm run build && npx vite-bundle-analyzer dist/stats.html",
+    "clean": "rm -rf dist node_modules/.vite"
   },
   "dependencies": {
     "@dynamic-labs/ethereum": "^2.0.0",
@@ -33,5 +54,14 @@
     "postcss": "^8.4.0",
     "tailwindcss": "^3.4.11",
     "vite": "^5.4.1"
-  }
+  },
+  "main": "postcss.config.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vistara-apps/-app-development-6933.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vistara-apps/-app-development-6933/issues"
+  },
+  "homepage": "https://github.com/vistara-apps/-app-development-6933#readme"
 }
