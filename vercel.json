@@ -5,7 +5,7 @@
       "src": "package.json",
       "use": "@vercel/static-build",
       "config": {
-        "distDir": "build"
+        "distDir": "dist"
       }
     }
   ],
@@ -22,15 +22,15 @@
     }
   ],
   "env": {
-    "REACT_APP_SUPABASE_URL": "@supabase-url",
-    "REACT_APP_SUPABASE_ANON_KEY": "@supabase-anon-key",
-    "REACT_APP_X_CLIENT_ID": "@x-client-id",
-    "REACT_APP_X_REDIRECT_URI": "@x-redirect-uri",
-    "REACT_APP_OPENAI_API_KEY": "@openai-api-key",
-    "REACT_APP_STRIPE_PUBLISHABLE_KEY": "@stripe-publishable-key",
-    "REACT_APP_TURNKEY_API_KEY": "@turnkey-api-key",
-    "REACT_APP_TURNKEY_ORGANIZATION_ID": "@turnkey-org-id",
-    "REACT_APP_PINATA_API_KEY": "@pinata-api-key"
+    "VITE_SUPABASE_URL": "@supabase-url",
+    "VITE_SUPABASE_ANON_KEY": "@supabase-anon-key",
+    "VITE_X_CLIENT_ID": "@x-client-id",
+    "VITE_X_REDIRECT_URI": "@x-redirect-uri",
+    "VITE_OPENAI_API_KEY": "@openai-api-key",
+    "VITE_STRIPE_PUBLISHABLE_KEY": "@stripe-publishable-key",
+    "VITE_TURNKEY_API_KEY": "@turnkey-api-key",
+    "VITE_TURNKEY_ORGANIZATION_ID": "@turnkey-org-id",
+    "VITE_PINATA_API_KEY": "@pinata-api-key"
   },
   "functions": {
     "src/api/**/*.js": {
